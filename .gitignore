@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configuration and runtime data
+.env
+.env.*
+!.env.example
+/backend/data/*.db
+/backend/data/*.db-*
+/backend/data/*.sqlite*
+
+# Frontend build output and dependencies
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+
+# Temporary files
+~$*
+.DS_Store
