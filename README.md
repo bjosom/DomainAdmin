@@ -11,14 +11,38 @@ Et modulbasert domenadministrasjonsverktøy for IT-admins. Henter informasjon fr
 
 ## Forutsetninger
 
-- Windows med domenemedlemskap (for AD-synkronisering)
-- WinRM aktivert på klientene (`Enable-PSRemoting -Force`)
+- Windows med domenetilgang for Active Directory- og klientfunksjoner
+- Windows PowerShell 5.1 (`powershell.exe`), som følger med Windows
+- RSAT-verktøyet Active Directory PowerShell-modul for AD-funksjoner
+- En konto med nødvendige rettigheter i AD og på maskinene som skal administreres
+- WinRM aktivert på maskinene som skal administreres
 - Python 3.11+
-- Node.js 18+
+- Node.js 20.19+ eller 22.12+
+
+Appen oppretter en lokal SQLite-database automatisk. Ved oppstart prøver backend
+også å starte en domeneskanning. Den krever at AD- og WinRM-forutsetningene over
+er på plass; ellers kan appen starte, men domenedata og fjernadministrasjon vil
+ikke fungere.
 
 ## Kom i gang
 
-### 1. Start alt med én kommando
+### 1. Installer frontend-avhengigheter (første gang)
+
+Etter at prosjektet er klonet, åpne PowerShell i prosjektmappen og kjør:
+
+```powershell
+cd frontend
+npm install
+cd ..
+```
+
+Dette trengs én gang per klone. `start.bat` installerer Python-avhengighetene
+for backend, men installerer ikke npm-pakkene.
+
+### 2. Start alt
+
+Kjør fra prosjektmappen:
+
 ```
 start.bat
 ```
@@ -26,23 +50,36 @@ start.bat
 Dette starter:
 - Backend API på `http://localhost:8000`
 - Frontend på `http://localhost:5173`
+- API-dokumentasjon på `http://localhost:8000/docs`
 - Åpner nettleseren automatisk
 
-### 2. Manuell oppstart
+Begge serverne må stå åpne mens appen brukes. Lukk de tilhørende terminalvinduene
+for å stoppe dem.
+
+### Manuell oppstart
 
 **Backend:**
 ```powershell
 cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python main.py
 ```
 
-**Frontend:**
+**Frontend** (i et eget PowerShell-vindu fra prosjektmappen):
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
+
+For senere oppstarter kan du hoppe over `npm install`. Backend oppretter
+databasen i `backend\data\inventory.db` ved første oppstart.
+
+> **Nettverkssikkerhet:** Utviklingsserverne lytter på nettverksgrensesnitt.
+> Bruk dem bare på et betrodd nettverk, og ikke eksponer dem direkte mot
+> internett. Appen kan utføre administrative handlinger på maskiner i domenet.
 
 ## PowerShell-scripts
 
@@ -84,11 +121,17 @@ Prosjektet er lisensiert under MIT-lisensen. Se [LICENSE](LICENSE).
 
 ## Krav for WinRM på klienter
 
+Kjør følgende som administrator på maskinene som skal administreres, eller
+aktiver WinRM via gruppepolicy:
+
 ```powershell
-# Kjør som admin på klientene (eller via GPO):
 Enable-PSRemoting -Force
-Set-Item WSMan:\localhost\Client\TrustedHosts -Value "DIN-ADMIN-PC" -Force
 ```
+
+På domenetilknyttede maskiner brukes normalt Kerberos for WinRM. Ikke sett
+`TrustedHosts` bredt; det er vanligvis ikke nødvendig i et domene og endrer
+hvilke verter maskinen stoler på. Følg organisasjonens sikkerhetsoppsett dersom
+miljøet krever en særskilt WinRM-konfigurasjon.
 
 ## Prosjektstruktur
 
